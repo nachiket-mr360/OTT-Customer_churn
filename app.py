@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+MODEL_DIR = BASE_DIR / "model"
 
 # --- Page Config ---
 st.set_page_config(
@@ -255,9 +256,9 @@ st.markdown("""
 # --- Load Saved Artifacts ---
 @st.cache_resource
 def load_artifacts():
-    model = joblib.load(BASE_DIR / "churn_model.pkl")
-    scaler = joblib.load(BASE_DIR / "scaler.pkl")
-    feature_cols = joblib.load(BASE_DIR / "features.pkl")
+    model = joblib.load(MODEL_DIR / "churn_model.pkl")
+    scaler = joblib.load(MODEL_DIR / "scaler.pkl")
+    feature_cols = joblib.load(MODEL_DIR / "features.pkl")
     return model, scaler, feature_cols
 
 model, scaler, feature_cols = load_artifacts()
@@ -322,7 +323,7 @@ with left_col:
     devices_registered = st.slider("Devices Registered", min_value=1, max_value=6, value=2)
 
     st.write("")
-    st.button("Analyze Churn Risk", use_container_width=True)
+    st.button("Analyze Churn Risk", width="stretch")
 
 # --- Prediction Logic (float-safe) ---
 plan_map = {"Mobile": 0, "Basic": 1, "Standard": 2, "Premium": 3}
@@ -381,7 +382,7 @@ with right_col:
         height=260,
         margin=dict(l=22, r=22, t=35, b=8)
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     # Status Badge
     if prediction == 1 or churn_prob >= 50:
