@@ -2,6 +2,9 @@ import streamlit as st
 import pandas as pd
 import joblib
 import plotly.graph_objects as go
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
 
 # --- Page Config ---
 st.set_page_config(
@@ -20,9 +23,68 @@ st.markdown("""
         font-family: 'Inter', sans-serif !important;
     }
 
+    html,
+    body,
+    [data-testid="stApp"],
+    [data-testid="stAppViewContainer"] {
+        min-height: 100vh !important;
+        height: auto !important;
+    }
+
+    [data-testid="stAppViewContainer"] {
+        position: relative !important;
+        overflow: visible !important;
+        overflow-x: hidden !important;
+    }
+
     .stApp {
-        background: radial-gradient(circle at 10% 0%, #2a0e18 0%, #0d0f17 42%, #07080d 100%);
+        background:
+            radial-gradient(circle at 12% 8%, rgba(229, 9, 20, 0.20), transparent 28rem),
+            radial-gradient(circle at 88% 82%, rgba(14, 165, 233, 0.12), transparent 30rem),
+            linear-gradient(135deg, #170914 0%, #0d0f17 48%, #07080d 100%);
         color: #f1f5f9;
+        min-height: 100vh !important;
+        overflow: visible;
+        overflow-x: hidden;
+        position: relative;
+    }
+
+    .stApp::before {
+        content: "";
+        position: fixed;
+        inset: -12%;
+        z-index: 0;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 18% 24%, rgba(239, 35, 60, 0.20), transparent 15rem),
+            radial-gradient(circle at 82% 72%, rgba(56, 189, 248, 0.14), transparent 18rem);
+        background-size: 130% 130%, 125% 125%;
+        animation: ambientLight 18s ease-in-out infinite alternate;
+        will-change: transform;
+    }
+
+    @keyframes ambientLight {
+        0% {
+            transform: translate3d(-1.5%, -1%, 0) scale(1);
+        }
+        50% {
+            transform: translate3d(1.5%, 1%, 0) scale(1.04);
+        }
+        100% {
+            transform: translate3d(-0.5%, 2%, 0) scale(1.02);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .stApp::before {
+            animation: none;
+            transform: none;
+        }
+    }
+
+    .block-container {
+        position: relative;
+        z-index: 2;
     }
 
     .block-container {
@@ -88,22 +150,22 @@ st.markdown("""
     div[data-baseweb="select"] > div,
     div[data-baseweb="input"] > div,
     div[data-baseweb="base-input"] {
-        background-color: #ffffff !important;
-        border: 1px solid #cbd5e1 !important;
+        background: rgba(15, 23, 42, 0.92) !important;
+        border: 1px solid rgba(148, 163, 184, 0.35) !important;
         border-radius: 10px !important;
-        color: #0f172a !important;
+        color: #ffffff !important;
     }
     input[type="number"], input[type="text"], div[data-baseweb="select"] span, div[data-baseweb="select"] div {
-        color: #0f172a !important;
-        -webkit-text-fill-color: #0f172a !important;
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
         background: transparent !important;
         font-weight: 500 !important;
     }
     div[data-baseweb="input"] button {
-        color: #0f172a !important;
+        color: #ffffff !important;
     }
     div[data-baseweb="select"] svg {
-        fill: #0f172a !important;
+        fill: #ffffff !important;
     }
 
     /* Labels */
@@ -193,9 +255,9 @@ st.markdown("""
 # --- Load Saved Artifacts ---
 @st.cache_resource
 def load_artifacts():
-    model = joblib.load("churn_model.pkl")
-    scaler = joblib.load("scaler.pkl")
-    feature_cols = joblib.load("features.pkl")
+    model = joblib.load(BASE_DIR / "churn_model.pkl")
+    scaler = joblib.load(BASE_DIR / "scaler.pkl")
+    feature_cols = joblib.load(BASE_DIR / "features.pkl")
     return model, scaler, feature_cols
 
 model, scaler, feature_cols = load_artifacts()
@@ -219,7 +281,14 @@ with left_col:
     st.markdown('<div class="section-title">Subscriber Profile</div>', unsafe_allow_html=True)
     c1, c2, c3 = st.columns(3)
     with c1:
-        age = st.number_input("Age", min_value=18, max_value=100, value=25)
+        age = st.number_input(
+            "Age (18-85)",
+            min_value=18,
+            max_value=85,
+            value=25,
+            step=1,
+            help="Subscriber age must be between 18 and 85 years."
+        )
     with c2:
         gender = st.selectbox("Gender", ["Female", "Male", "Other"], index=1)
     with c3:
@@ -231,27 +300,24 @@ with left_col:
     with b1:
         subscription_plan = st.selectbox("Plan", ["Mobile", "Basic", "Standard", "Premium"], index=0)
     with b2:
-        monthly_charges = st.number_input("Monthly Charge (₹)", min_value=99.0, max_value=2000.0, value=499.0, step=50.0)
+        monthly_charges = st.selectbox(
+            "Monthly Charge (₹)",
+            [149.0, 199.0, 499.0, 649.0],
+            index=2,
+            format_func=lambda value: f"₹{int(value)}"
+        )
     with b3:
         auto_renew = st.selectbox("Auto Renew", ["Yes", "No"], index=1)
 
-    b4, b5 = st.columns(2)
-    with b4:
-        payment_method = st.selectbox("Payment Method", ["Credit card", "Debit card", "Netbanking", "Upi", "Wallet"], index=2)
-    with b5:
-        payment_failures = st.number_input("Payment Failures", min_value=0, max_value=10, value=0)
-
     tenure_months = st.slider("Tenure (Months)", min_value=1, max_value=60, value=12)
 
-    # Engagement & Support
-    st.markdown('<div class="section-title">Engagement & Support</div>', unsafe_allow_html=True)
-    e1, e2, e3 = st.columns(3)
+    # Engagement
+    st.markdown('<div class="section-title">Engagement</div>', unsafe_allow_html=True)
+    e1, e2 = st.columns(2)
     with e1:
         weekly_watch_hours = st.number_input("Weekly Watch Hours", min_value=0.0, max_value=100.0, value=10.0, step=0.5)
     with e2:
         days_since_last_login = st.number_input("Days Since Last Login", min_value=0, max_value=180, value=3)
-    with e3:
-        support_tickets = st.number_input("Support Tickets", min_value=0, max_value=20, value=0)
 
     devices_registered = st.slider("Devices Registered", min_value=1, max_value=6, value=2)
 
@@ -270,15 +336,16 @@ base_values = {
     "subscription_plan": float(plan_map[subscription_plan]),
     "weekly_watch_hours": float(weekly_watch_hours),
     "days_since_last_login": float(days_since_last_login),
-    "support_tickets": float(support_tickets),
-    "payment_failures": float(payment_failures),
+    "support_tickets": 0.0,
+    "payment_failures": 0.0,
+    "completion_rate_pct": 0.0,
     "devices_registered": float(devices_registered),
 }
 for col, val in base_values.items():
     if col in input_df.columns:
         input_df.at[0, col] = val
 
-for ohe_col in [f"gender_{gender}", f"region_{region}", f"payment_method_{payment_method}"]:
+for ohe_col in [f"gender_{gender}", f"region_{region}"]:
     if ohe_col in input_df.columns:
         input_df.at[0, ohe_col] = 1.0
 
@@ -355,12 +422,10 @@ with right_col:
     tips = []
     if auto_renew == "No":
         tips.append("Offer a small discount (e.g., 10% off) to switch <b>Auto-Renew ON</b>.")
-    if payment_failures > 0:
-        tips.append(f"Send a payment-retry alert to resolve <b>{payment_failures} failed payment(s)</b>.")
+    if monthly_charges >= 499:
+        tips.append("Promote personalized premium content or a loyalty benefit for this plan.")
     if days_since_last_login > 14:
         tips.append("Trigger a personalized notification highlighting trending shows.")
-    if support_tickets >= 2:
-        tips.append("Escalate open support tickets to priority resolution.")
 
     if not tips:
         st.markdown('<div class="tip-box tip-box-good">No urgent flags! Keep recommending content matching their watch habits.</div>', unsafe_allow_html=True)
